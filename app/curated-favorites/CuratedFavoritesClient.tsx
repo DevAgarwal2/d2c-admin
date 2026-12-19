@@ -101,74 +101,74 @@ export default function CuratedFavoritesClient({ initialProducts }: { initialPro
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-          <Star className="h-5 w-5 text-amber-500 fill-amber-500" />
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
+          <Star className="h-5 w-5 text-brass-deep fill-brass" />
           Curated Favorites
         </h2>
-        <p className="text-slate-500 text-sm">
+        <p className="text-ink/60 text-sm">
           Choose up to {MAX_FEATURED} products to showcase in the &ldquo;Curated Favorites&rdquo; section on the landing page.
           <span className="block sm:inline sm:ml-1">
-            Currently featuring: <span className="font-semibold text-slate-900">{featured.length}</span> / {MAX_FEATURED}
+            Currently featuring: <span className="font-semibold text-ink">{featured.length}</span> / {MAX_FEATURED}
           </span>
         </p>
       </div>
 
       <section className="mb-10">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-ink/60">
             Featured ({featured.length})
           </h3>
         </div>
 
         {featured.length === 0 ? (
-          <div className="bg-white rounded-lg border border-dashed border-slate-300 p-10 text-center">
-            <Star className="h-8 w-8 text-slate-300 mx-auto mb-3" />
-            <p className="text-slate-500 text-sm">No products featured yet. Pick some from below.</p>
+          <div className="bg-cream-soft rounded-[2px] border border-dashed border-ink/25 p-10 text-center">
+            <Star className="h-8 w-8 text-ink/25 mx-auto mb-3" />
+            <p className="text-ink/60 text-sm">No products featured yet. Pick some from below.</p>
           </div>
         ) : (
           <div className="space-y-2">
             {featured.map((product, index) => (
               <div
                 key={product.id}
-                className="bg-white border border-slate-200 rounded-lg p-3 flex items-center gap-3 shadow-sm"
+                className="bg-cream-soft border border-ink/15 rounded-[2px] p-3 flex items-center gap-3 "
               >
                 <div className="flex flex-col gap-1">
                   <button
                     onClick={() => move(product.id, "up")}
                     disabled={index === 0 || isReordering}
-                    className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="p-1 rounded hover:bg-sand/60 disabled:opacity-30 disabled:hover:bg-transparent"
                     aria-label="Move up"
                   >
-                    <ArrowUp className="h-3.5 w-3.5 text-slate-500" />
+                    <ArrowUp className="h-3.5 w-3.5 text-ink/60" />
                   </button>
                   <button
                     onClick={() => move(product.id, "down")}
                     disabled={index === featured.length - 1 || isReordering}
-                    className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="p-1 rounded hover:bg-sand/60 disabled:opacity-30 disabled:hover:bg-transparent"
                     aria-label="Move down"
                   >
-                    <ArrowDown className="h-3.5 w-3.5 text-slate-500" />
+                    <ArrowDown className="h-3.5 w-3.5 text-ink/60" />
                   </button>
                 </div>
 
-                <span className="text-sm font-mono text-slate-400 w-6 text-center shrink-0">
+                <span className="text-sm font-mono text-ink/45 w-6 text-center shrink-0">
                   {index + 1}
                 </span>
 
-                <div className="relative w-14 h-14 rounded-md overflow-hidden bg-slate-100 shrink-0">
+                <div className="relative w-14 h-14 rounded-[2px] overflow-hidden bg-sand/50 shrink-0">
                   {product.image_url ? (
                     <Image src={product.image_url} alt={product.title} fill className="object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">No img</div>
+                    <div className="w-full h-full flex items-center justify-center text-ink/45 text-xs">No img</div>
                   )}
                 </div>
 
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-medium text-slate-900 truncate">{product.title}</h4>
-                  <p className="text-xs text-slate-500 truncate">{product.category_id}</p>
+                  <h4 className="font-medium text-ink truncate">{product.title}</h4>
+                  <p className="text-xs text-ink/60 truncate">{product.category_id}</p>
                 </div>
 
-                <span className="hidden sm:inline text-sm font-medium text-slate-900 shrink-0">
+                <span className="hidden sm:inline text-sm font-medium text-ink shrink-0">
                   ₹{product.price}
                 </span>
 
@@ -193,11 +193,11 @@ export default function CuratedFavoritesClient({ initialProducts }: { initialPro
 
       <section>
         <div className="flex items-center justify-between mb-3 gap-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 shrink-0">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-ink/60 shrink-0">
             Available ({available.length})
           </h3>
           <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink/45" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -208,7 +208,7 @@ export default function CuratedFavoritesClient({ initialProducts }: { initialPro
         </div>
 
         {available.length === 0 ? (
-          <div className="bg-white rounded-lg border border-dashed border-slate-300 p-10 text-center text-slate-500 text-sm">
+          <div className="bg-cream-soft rounded-[2px] border border-dashed border-ink/25 p-10 text-center text-ink/60 text-sm">
             {search ? `No products match “${search}”` : "All products are featured."}
           </div>
         ) : (
@@ -218,18 +218,18 @@ export default function CuratedFavoritesClient({ initialProducts }: { initialPro
               return (
                 <div
                   key={product.id}
-                  className="bg-white border border-slate-200 rounded-lg p-3 flex items-center gap-3 shadow-sm"
+                  className="bg-cream-soft border border-ink/15 rounded-[2px] p-3 flex items-center gap-3 "
                 >
-                  <div className="relative w-12 h-12 rounded-md overflow-hidden bg-slate-100 shrink-0">
+                  <div className="relative w-12 h-12 rounded-[2px] overflow-hidden bg-sand/50 shrink-0">
                     {product.image_url ? (
                       <Image src={product.image_url} alt={product.title} fill className="object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">No img</div>
+                      <div className="w-full h-full flex items-center justify-center text-ink/45 text-xs">No img</div>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-medium text-slate-900 text-sm truncate">{product.title}</h4>
-                    <p className="text-xs text-slate-500 truncate">
+                    <h4 className="font-medium text-ink text-sm truncate">{product.title}</h4>
+                    <p className="text-xs text-ink/60 truncate">
                       {product.category_id} · ₹{product.price}
                     </p>
                   </div>
@@ -254,9 +254,6 @@ export default function CuratedFavoritesClient({ initialProducts }: { initialPro
         )}
       </section>
 
-      <div className="mt-8 text-xs text-slate-500">
-        <Link href="/" className="hover:text-slate-900 underline">← Back to dashboard</Link>
-      </div>
     </div>
   );
 }

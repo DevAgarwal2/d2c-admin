@@ -2,6 +2,9 @@ import { adminDb } from "@/lib/supabase-admin";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
+  if (request.cookies.get("admin_auth")?.value !== "true") {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
   try {
     const body = await request.json();
     const { title, description, video_url, thumbnail_url, display_order, is_active } = body;

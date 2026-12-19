@@ -5,10 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { saveProduct, deleteProduct } from "@/app/actions";
+import AdminShell from "@/components/AdminShell";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronLeft, Save, Trash2, Upload, X, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Save, Trash2, Upload, X, AlertCircle, Loader2 } from "lucide-react";
 import { IKContext, IKUpload } from "imagekitio-react";
 import { useState, useEffect } from "react";
 import {
@@ -389,70 +390,44 @@ export default function ProductForm({ product, categories }: { product?: Product
       authenticator={authenticator}
       transformationPosition="path"
     >
-      <div className="min-h-screen bg-slate-50">
-        <header className="border-b bg-white sticky top-0 z-10">
-          <div className="px-3 sm:px-6 lg:px-8 h-auto py-3 sm:h-16 sm:py-0 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
-            <div className="flex items-center gap-2 sm:gap-3">
-              <Link href="/" className="p-2 -ml-2 hover:bg-slate-100 rounded-full transition-colors">
-                <ChevronLeft className="h-5 w-5 text-slate-600" />
-              </Link>
-              <h1 className="text-base sm:text-lg md:text-xl font-bold tracking-tight">
-                {product ? "Edit Product" : "New Product"}
-              </h1>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-3">
-              <Button variant="outline" size="sm" asChild className="text-sm">
-                <Link href="/">Cancel</Link>
-              </Button>
-              <Button 
-                type="button" 
-                onClick={() => setShowSaveConfirm(true)}
-                className="gap-1.5 sm:gap-2 text-sm" 
-                disabled={isSaving}
-              >
-                {isSaving ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8 018-8 8 0 018-8zm2 2a10 10 0 018-10 018 10 0 018-10 10 0 018-10z"></path>
-                    </svg>
-                    <span className="hidden sm:inline">Saving...</span>
-                    <span className="sm:hidden">...</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4" /> 
-                    <span className="hidden sm:inline">Save Changes</span>
-                    <span className="sm:hidden">Save</span>
-                  </>
-                )}
-              </Button>
-              
-              <AlertDialog open={showSaveConfirm} onOpenChange={setShowSaveConfirm}>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Save Product?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {product ? "Update this product with your changes?" : "Create this new product?"}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel onClick={() => setShowSaveConfirm(false)}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={confirmSave}>Save</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
-          </div>
-        </header>
-
-        <main className="p-3 sm:p-6 lg:p-8">
+      <AdminShell
+        title={product ? "Edit product" : "New product"}
+        subtitle={product ? product.title : "Add a new piece to the catalog."}
+        backHref="/"
+        backLabel="Products"
+        actions={
+          <>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/">Cancel</Link>
+            </Button>
+            <Button type="button" size="sm" onClick={() => setShowSaveConfirm(true)} disabled={isSaving}>
+              {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {isSaving ? "Saving..." : "Save product"}
+            </Button>
+            <AlertDialog open={showSaveConfirm} onOpenChange={setShowSaveConfirm}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Save product?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {product ? "Update this product with your changes?" : "Create this new product?"}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel onClick={() => setShowSaveConfirm(false)}>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={confirmSave}>Save</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </>
+        }
+      >
+        <div className="space-y-6">
            {error === "missing_image" && (
-             <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
-               <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+             <div className="mb-4 bg-terracotta/10 border border-terracotta/30 rounded-[2px] p-4 flex items-start gap-3">
+               <AlertCircle className="h-5 w-5 text-terracotta shrink-0" />
                <div>
-                 <h3 className="font-semibold text-red-800">Error</h3>
-                 <p className="text-sm text-red-700">Main product image is required</p>
+                 <h3 className="font-semibold text-terracotta">Error</h3>
+                 <p className="text-sm text-terracotta">Main product image is required</p>
                </div>
              </div>
            )}
@@ -462,7 +437,7 @@ export default function ProductForm({ product, categories }: { product?: Product
              <input type="hidden" name="image" id="image-input" value={imageUrl} />
              
               {/* General Information: Title & Description */}
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardHeader className="pb-3 sm:pb-4">
                   <CardTitle className="text-base sm:text-lg">General Information</CardTitle>
                   <CardDescription className="text-xs sm:text-sm">Basic product details.</CardDescription>
@@ -484,7 +459,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                     <textarea 
                       id="description" 
                       name="description"
-                      className="flex min-h-[80px] sm:min-h-[100px] w-full rounded-md border border-slate-200 bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
+                      className="flex min-h-[80px] sm:min-h-[100px] w-full rounded-[2px] border border-ink/15 bg-transparent px-3 py-2 text-sm  placeholder:text-ink/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass/50"
                       defaultValue={product?.description || ""}
                     />
                   </div>
@@ -492,14 +467,14 @@ export default function ProductForm({ product, categories }: { product?: Product
               </Card>
 
               {/* Main Image Upload Section */}
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardHeader className="pb-3 sm:pb-4">
                   <CardTitle className="text-base sm:text-lg">Product Image *</CardTitle>
                   <CardDescription className="text-xs sm:text-sm">Upload primary product image (required).</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {imageUrl && (
-                    <div className="relative w-full h-40 sm:h-48 md:h-64 rounded-lg overflow-hidden bg-slate-100 border">
+                    <div className="relative w-full h-40 sm:h-48 md:h-64 rounded-[2px] overflow-hidden bg-sand/50 border">
                       <Image 
                         src={imageUrl} 
                         alt="Product preview"
@@ -509,7 +484,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                       <button
                         type="button"
                         onClick={() => setImageUrl("")}
-                        className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors touch-manipulation"
+                        className="absolute top-2 right-2 p-2 bg-terracotta/100 text-cream rounded-full hover:bg-terracotta-deep transition-colors touch-manipulation"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -550,13 +525,13 @@ export default function ProductForm({ product, categories }: { product?: Product
                     </div>
                   </div>
                   {localErrors.mainImage && (
-                    <p className="text-sm text-red-600 font-medium">{localErrors.mainImage}</p>
+                    <p className="text-sm text-terracotta font-medium">{localErrors.mainImage}</p>
                   )}
                 </CardContent>
               </Card>
 
                {/* Gallery Images Section */}
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardHeader className="pb-3 sm:pb-4">
                   <CardTitle className="text-base sm:text-lg">Product Gallery</CardTitle>
                   <CardDescription className="text-xs sm:text-sm">Upload up to 3 additional product images. Drag to reorder.</CardDescription>
@@ -576,9 +551,9 @@ export default function ProductForm({ product, categories }: { product?: Product
                           onMouseUp={handleMouseUp}
                           onMouseLeave={() => setDragOverIndex(null)}
                           className={`
-                            relative aspect-square rounded-lg overflow-hidden bg-slate-100 border-2 cursor-grab active:cursor-grabbing transition-all
-                            ${draggingIndex === index ? 'opacity-50 scale-95 z-50 shadow-lg' : ''}
-                            ${dragOverIndex === index && draggingIndex !== null ? 'border-blue-500 border-dashed scale-105' : 'border-transparent'}
+                            relative aspect-square rounded-[2px] overflow-hidden bg-sand/50 border-2 cursor-grab active:cursor-grabbing transition-all
+                            ${draggingIndex === index ? 'opacity-50 scale-95 z-50 ' : ''}
+                            ${dragOverIndex === index && draggingIndex !== null ? 'border-forest border-dashed scale-105' : 'border-transparent'}
                           `}
                         >
                           <Image
@@ -587,18 +562,18 @@ export default function ProductForm({ product, categories }: { product?: Product
                             fill
                             className="object-cover pointer-events-none"
                           />
-                          <div className="absolute top-1 left-1 bg-slate-900 text-white text-xs px-1.5 py-0.5 rounded">
+                          <div className="absolute top-1 left-1 bg-ink text-cream text-xs px-1.5 py-0.5 rounded">
                             {index + 1}
                           </div>
                           <div className="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 bg-black/30 transition-opacity">
-                            <div className="bg-white/90 px-2 py-1 rounded text-xs font-medium text-slate-700">
+                            <div className="bg-cream/95 px-2 py-1 rounded text-xs font-medium text-ink/80">
                               Drag
                             </div>
                           </div>
                           <button
                             type="button"
                             onClick={() => setShowImageDeleteConfirm(index)}
-                            className="absolute top-1 right-1 p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors touch-manipulation"
+                            className="absolute top-1 right-1 p-1.5 bg-terracotta/100 text-cream rounded-full hover:bg-terracotta-deep transition-colors touch-manipulation"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -628,13 +603,13 @@ export default function ProductForm({ product, categories }: { product?: Product
                   </Button>
                   <input type="hidden" name="images" id="images-input" />
                   {localErrors.gallery && (
-                    <p className="text-sm text-red-600">{localErrors.gallery}</p>
+                    <p className="text-sm text-terracotta">{localErrors.gallery}</p>
                   )}
                 </CardContent>
               </Card>
 
               {/* Features Section */}
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardHeader className="pb-3 sm:pb-4">
                   <CardTitle className="text-base sm:text-lg">Product Features</CardTitle>
                   <CardDescription className="text-xs sm:text-sm">Add up to 7 key features for your product.</CardDescription>
@@ -660,7 +635,7 @@ export default function ProductForm({ product, categories }: { product?: Product
 
               {/* Pricing & Category Section */}
               <div className="grid gap-4 sm:grid-cols-2">
-                <Card className="shadow-sm">
+                <Card className="">
                   <CardHeader className="pb-3 sm:pb-4">
                     <CardTitle className="text-base sm:text-lg">Pricing</CardTitle>
                     <CardDescription className="text-xs sm:text-sm">Set product pricing.</CardDescription>
@@ -677,7 +652,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                         required
                         className="h-9 sm:h-10 text-sm"
                       />
-                      <p className="text-[11px] text-slate-500">The price customers pay.</p>
+                      <p className="text-[11px] text-ink/60">The price customers pay.</p>
                     </div>
                     <div className="space-y-1.5 sm:space-y-2">
                       <Label htmlFor="originalPrice" className="text-xs sm:text-sm font-medium">Original / MRP Price (₹)</Label>
@@ -689,9 +664,9 @@ export default function ProductForm({ product, categories }: { product?: Product
                         defaultValue={product?.original_price || ""}
                         className="h-9 sm:h-10 text-sm"
                       />
-                      <p className="text-[11px] text-slate-500">Shown crossed-out next to sale price.</p>
+                      <p className="text-[11px] text-ink/60">Shown crossed-out next to sale price.</p>
                     </div>
-                    <div className="space-y-1.5 sm:space-y-2 border-t border-slate-100 pt-3">
+                    <div className="space-y-1.5 sm:space-y-2 border-t border-ink/10 pt-3">
                       <div className="flex items-center gap-3">
                         <input
                           id="on_discount"
@@ -699,7 +674,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                           type="checkbox"
                           checked={onDiscount}
                           onChange={(e) => setOnDiscount(e.target.checked)}
-                          className="w-4 h-4 rounded border-slate-300"
+                          className="w-4 h-4 rounded border-ink/25"
                         />
                         <Label htmlFor="on_discount" className="text-xs sm:text-sm font-medium">On Discount / Sale</Label>
                       </div>
@@ -717,7 +692,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                             placeholder="e.g. 1500"
                             className="h-9 sm:h-10 text-sm"
                           />
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-[11px] text-ink/60">
                             Final price during the sale. Discount % will be auto-calculated and shown on the storefront.
                           </p>
                         </div>
@@ -726,7 +701,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                   </CardContent>
                 </Card>
 
-                <Card className="shadow-sm">
+                <Card className="">
                   <CardHeader className="pb-3 sm:pb-4">
                     <CardTitle className="text-base sm:text-lg">Category</CardTitle>
                     <CardDescription className="text-xs sm:text-sm">Select product category ({categories.length} available).</CardDescription>
@@ -738,7 +713,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                         name="category"
                         defaultValue={product?.category_id || ""}
                         required
-                        className="flex h-9 sm:h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
+                        className="flex h-9 sm:h-10 w-full rounded-[2px] border border-ink/15 bg-cream-soft px-3 py-2 text-sm  focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass/50"
                       >
                         <option value="">Select a category...</option>
                         {categories.length === 0 && (
@@ -756,7 +731,7 @@ export default function ProductForm({ product, categories }: { product?: Product
               </div>
 
               {/* Size Variants Section */}
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardHeader className="pb-3 sm:pb-4">
                   <CardTitle className="text-base sm:text-lg">Size Variants</CardTitle>
                   <CardDescription className="text-xs sm:text-sm">Add size options (Small, Medium, Big) with different prices.</CardDescription>
@@ -770,20 +745,20 @@ export default function ProductForm({ product, categories }: { product?: Product
                       type="checkbox"
                       checked={hasSizes}
                       onChange={(e) => setHasSizes(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300"
+                      className="w-4 h-4 rounded border-ink/25"
                     />
                     <Label htmlFor="has_sizes" className="text-xs sm:text-sm font-medium">This product has multiple sizes</Label>
                   </div>
 
                   {hasSizes && (
-                    <div className="space-y-3 border-t border-slate-100 pt-4">
-                      <p className="text-xs text-slate-500">Define size variants with features:</p>
+                    <div className="space-y-3 border-t border-ink/10 pt-4">
+                      <p className="text-xs text-ink/60">Define size variants with features:</p>
                       {sizeVariants.map((variant, index) => (
-                        <div key={index} className="p-4 bg-slate-50 rounded-lg space-y-3">
+                        <div key={index} className="p-4 bg-cream rounded-[2px] space-y-3">
                           {/* Row 1: Name, Size, Price, Stock */}
                           <div className="grid grid-cols-2 gap-3">
                             <div>
-                              <Label className="text-xs text-slate-500">Name</Label>
+                              <Label className="text-xs text-ink/60">Name</Label>
                               <Input
                                 value={variant.name}
                                 onChange={(e) => {
@@ -796,7 +771,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                               />
                             </div>
                             <div>
-                              <Label className="text-xs text-slate-500">Size</Label>
+                              <Label className="text-xs text-ink/60">Size</Label>
                               <Input
                                 value={variant.size}
                                 onChange={(e) => {
@@ -813,7 +788,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                           {/* Row 2: Pricing per size */}
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                              <Label className="text-xs text-slate-500">Price (₹)</Label>
+                              <Label className="text-xs text-ink/60">Price (₹)</Label>
                               <Input
                                 type="number"
                                 step="0.01"
@@ -826,10 +801,10 @@ export default function ProductForm({ product, categories }: { product?: Product
                                 placeholder="0"
                                 className="h-9 text-sm mt-1"
                               />
-                              <p className="text-[11px] text-slate-500 mt-1">The price customers pay for this size.</p>
+                              <p className="text-[11px] text-ink/60 mt-1">The price customers pay for this size.</p>
                             </div>
                             <div>
-                              <Label className="text-xs text-slate-500">Original / MRP (₹)</Label>
+                              <Label className="text-xs text-ink/60">Original / MRP (₹)</Label>
                               <Input
                                 type="number"
                                 step="0.01"
@@ -842,10 +817,10 @@ export default function ProductForm({ product, categories }: { product?: Product
                                 placeholder="e.g. 2600"
                                 className="h-9 text-sm mt-1"
                               />
-                              <p className="text-[11px] text-slate-500 mt-1">Shown crossed-out next to this size's price.</p>
+                              <p className="text-[11px] text-ink/60 mt-1">Shown crossed-out next to this size's price.</p>
                             </div>
                             <div>
-                              <Label className="text-xs text-slate-500">Discount Price (₹)</Label>
+                              <Label className="text-xs text-ink/60">Discount Price (₹)</Label>
                               <Input
                                 type="number"
                                 step="0.01"
@@ -863,7 +838,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                                   {variantDiscountPercent(variant)}% off — auto-calculated and shown on the storefront.
                                 </p>
                               ) : (
-                                <p className="text-[11px] text-slate-500 mt-1">Leave 0 / empty for no discount on this size.</p>
+                                <p className="text-[11px] text-ink/60 mt-1">Leave 0 / empty for no discount on this size.</p>
                               )}
                             </div>
                           </div>
@@ -878,14 +853,14 @@ export default function ProductForm({ product, categories }: { product?: Product
                                 newVariants[index].in_stock = e.target.checked;
                                 setSizeVariants(newVariants);
                               }}
-                              className="w-4 h-4 rounded border-slate-300"
+                              className="w-4 h-4 rounded border-ink/25"
                             />
                             <Label className="text-xs">In Stock</Label>
                           </div>
                           
                           {/* Features for this size */}
                           <div>
-                            <Label className="text-xs text-slate-500">Features (one per line)</Label>
+                            <Label className="text-xs text-ink/60">Features (one per line)</Label>
                             <textarea
                               value={variant.features?.join('\n') || ''}
                               onChange={(e) => {
@@ -894,7 +869,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                                 setSizeVariants(newVariants);
                               }}
                               placeholder="e.g., Height: 10cm&#10;Weight: 500g&#10;Material: Brass"
-                              className="w-full min-h-[80px] px-3 py-2 text-sm border border-slate-200 rounded-md bg-white focus-visible:ring-slate-400 focus-visible:outline-none resize-y mt-1"
+                              className="w-full min-h-[80px] px-3 py-2 text-sm border border-ink/15 rounded-[2px] bg-cream-soft focus-visible:ring-brass/50 focus-visible:outline-none resize-y mt-1"
                             />
                           </div>
                           
@@ -906,7 +881,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                               const newVariants = sizeVariants.filter((_, i) => i !== index);
                               setSizeVariants(newVariants);
                             }}
-                            className="w-full h-8 text-red-500 hover:text-red-700 hover:bg-red-50"
+                            className="w-full h-8 text-terracotta hover:text-terracotta hover:bg-terracotta/10"
                           >
                             <X className="w-4 h-4 mr-1" /> Remove this size
                           </Button>
@@ -930,7 +905,7 @@ export default function ProductForm({ product, categories }: { product?: Product
               </Card>
 
               {/* Inventory & Delivery Section */}
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardHeader className="pb-3 sm:pb-4">
                   <CardTitle className="text-base sm:text-lg">Inventory & Delivery</CardTitle>
                   <CardDescription className="text-xs sm:text-sm">Stock and delivery options.</CardDescription>
@@ -944,7 +919,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                         type="checkbox"
                         checked={inStock}
                         onChange={(e) => setInStock(e.target.checked)}
-                        className="w-4 h-4 rounded border-slate-300"
+                        className="w-4 h-4 rounded border-ink/25"
                       />
                       <Label htmlFor="in_stock" className="text-xs sm:text-sm">In Stock</Label>
                     </div>
@@ -954,7 +929,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                         name="fast_delivery"
                         type="checkbox"
                         defaultChecked={product?.fast_delivery ?? false}
-                        className="w-4 h-4 rounded border-slate-300"
+                        className="w-4 h-4 rounded border-ink/25"
                       />
                       <Label htmlFor="fast_delivery" className="text-xs sm:text-sm">Fast Delivery</Label>
                     </div>
@@ -965,29 +940,29 @@ export default function ProductForm({ product, categories }: { product?: Product
                       name="delivery_charges_apply"
                       type="checkbox"
                       defaultChecked={product?.delivery_charges_apply ?? false}
-                      className="w-4 h-4 rounded border-slate-300"
+                      className="w-4 h-4 rounded border-ink/25"
                     />
                     <Label htmlFor="delivery_charges_apply" className="text-xs sm:text-sm">Delivery charges apply to this product</Label>
                   </div>
-                  <p className="text-[11px] text-slate-500">Storefront will show "+ Delivery charges apply".</p>
-                  <div className="flex items-center gap-3 pt-3 border-t border-slate-100">
+                  <p className="text-[11px] text-ink/60">Storefront will show "+ Delivery charges apply".</p>
+                  <div className="flex items-center gap-3 pt-3 border-t border-ink/10">
                     <input
                       id="is_featured"
                       name="is_featured"
                       type="checkbox"
                       defaultChecked={product?.is_featured ?? false}
-                      className="w-4 h-4 rounded border-slate-300"
+                      className="w-4 h-4 rounded border-ink/25"
                     />
                     <div>
                       <Label htmlFor="is_featured" className="text-xs sm:text-sm">Feature in Curated Favorites</Label>
-                      <p className="text-[11px] text-slate-500">Show on the landing page. You can also manage ordering from the Curated Favorites page.</p>
+                      <p className="text-[11px] text-ink/60">Show on the landing page. You can also manage ordering from the Curated Favorites page.</p>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Rating & Reviews Section */}
-              <Card className="shadow-sm">
+              <Card className="">
                 <CardHeader className="pb-3 sm:pb-4">
                   <CardTitle className="text-base sm:text-lg">Rating & Reviews</CardTitle>
                   <CardDescription className="text-xs sm:text-sm">Product rating and review count.</CardDescription>
@@ -1033,7 +1008,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel onClick={() => setShowDeleteConfirm(false)}>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteProduct} className="bg-red-600 hover:bg-red-700 text-white">
+                        <AlertDialogAction onClick={handleDeleteProduct} className="bg-terracotta hover:bg-terracotta-deep text-cream">
                           Delete
                         </AlertDialogAction>
                       </AlertDialogFooter>
@@ -1042,7 +1017,7 @@ export default function ProductForm({ product, categories }: { product?: Product
                   <Button 
                     variant="outline"
                     type="button"
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50 gap-2 w-full sm:w-auto touch-manipulation"
+                    className="text-terracotta hover:text-terracotta hover:bg-terracotta/10 gap-2 w-full sm:w-auto touch-manipulation"
                     onClick={() => setShowDeleteConfirm(true)}
                   >
                     <Trash2 className="h-4 w-4" /> Delete Product
@@ -1067,8 +1042,8 @@ export default function ProductForm({ product, categories }: { product?: Product
                </AlertDialogContent>
              </AlertDialog>
            </form>
-        </main>
-      </div>
+        </div>
+      </AdminShell>
     </IKContext>
   );
 }

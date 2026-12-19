@@ -103,25 +103,20 @@ export default function VideosClient({ initialVideos }: { initialVideos: Video[]
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Artisan Stories</h2>
-          <p className="text-slate-500 text-sm">Manage your craftsmanship videos and artisan stories.</p>
-        </div>
-        <Button size="sm" className="gap-2" asChild>
-          <Link href="/videos/new">
-            <Plus className="h-4 w-4" /> Add Video
-          </Link>
-        </Button>
+      <div className="mb-6">
+        <h2 className="font-display text-3xl leading-none">All reels</h2>
+        <p className="mt-1.5 text-sm text-ink/60">
+          {videos.length} {videos.length === 1 ? "video" : "videos"} — toggle visibility, edit details or remove.
+        </p>
       </div>
 
       {videos.length === 0 ? (
-        <div className="bg-white rounded-lg border border-slate-200 shadow-sm p-12 text-center">
-          <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Play className="h-8 w-8 text-slate-400" />
+        <div className="bg-cream-soft rounded-[2px] border border-ink/15  p-12 text-center">
+          <div className="w-16 h-16 bg-sand/50 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Play className="h-8 w-8 text-ink/45" />
           </div>
-          <h3 className="text-lg font-medium text-slate-900 mb-2">No stories yet</h3>
-          <p className="text-slate-500 text-sm mb-4">Add your first artisan story to showcase your craftsmanship.</p>
+          <h3 className="text-lg font-medium text-ink mb-2">No stories yet</h3>
+          <p className="text-ink/60 text-sm mb-4">Add your first artisan story to showcase your craftsmanship.</p>
           <Button asChild>
             <Link href="/videos/new">
               <Plus className="h-4 w-4 mr-2" /> Add Video
@@ -137,12 +132,12 @@ export default function VideosClient({ initialVideos }: { initialVideos: Video[]
             return (
               <div 
                 key={video.id} 
-                className={`bg-white rounded-lg border shadow-sm overflow-hidden transition-all ${
-                  video.is_active ? 'border-slate-200' : 'border-slate-200 opacity-60'
+                className={`bg-cream-soft rounded-[2px] border  overflow-hidden transition-all ${
+                  video.is_active ? 'border-ink/15' : 'border-ink/15 opacity-60'
                 }`}
               >
                 {/* Thumbnail */}
-                <div className="relative aspect-video bg-slate-100 overflow-hidden group">
+                <div className="relative aspect-video bg-sand/50 overflow-hidden group">
                   {thumbnail ? (
                     <img 
                       src={thumbnail} 
@@ -151,7 +146,7 @@ export default function VideosClient({ initialVideos }: { initialVideos: Video[]
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <Play className="h-12 w-12 text-slate-300" />
+                      <Play className="h-12 w-12 text-ink/25" />
                     </div>
                   )}
                   
@@ -162,15 +157,15 @@ export default function VideosClient({ initialVideos }: { initialVideos: Video[]
                     rel="noopener noreferrer"
                     className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                   >
-                    <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-lg">
-                      <Play className="h-6 w-6 text-slate-900 ml-1" />
+                    <div className="w-14 h-14 bg-cream-soft rounded-full flex items-center justify-center ">
+                      <Play className="h-6 w-6 text-ink ml-1" />
                     </div>
                   </a>
 
                   {/* Source badge */}
-                  <div className={`absolute top-2 left-2 flex items-center gap-1 text-white text-xs px-2 py-1 rounded ${
-                    source === 'youtube' ? 'bg-red-600' : 
-                    source === 'instagram' ? 'bg-gradient-to-r from-purple-600 to-pink-600' : 
+                  <div className={`absolute top-2 left-2 flex items-center gap-1 text-cream text-xs px-2 py-1 rounded ${
+                    source === 'youtube' ? 'bg-terracotta' : 
+                    source === 'instagram' ? 'bg-gradient-to-r from-terracotta to-terracotta-deep' : 
                     'bg-stone-700'
                   }`}>
                     {getSourceIcon(source)}
@@ -179,7 +174,7 @@ export default function VideosClient({ initialVideos }: { initialVideos: Video[]
 
                   {/* Status badge */}
                   {!video.is_active && (
-                    <div className="absolute top-2 right-2 bg-slate-900/80 text-white text-xs px-2 py-1 rounded">
+                    <div className="absolute top-2 right-2 bg-ink/80 text-cream text-xs px-2 py-1 rounded">
                       Hidden
                     </div>
                   )}
@@ -188,16 +183,16 @@ export default function VideosClient({ initialVideos }: { initialVideos: Video[]
                 {/* Content */}
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <h3 className="font-semibold text-slate-900 line-clamp-1">{video.title}</h3>
-                    <span className="text-xs text-slate-400 font-mono shrink-0">#{index + 1}</span>
+                    <h3 className="font-semibold text-ink line-clamp-1">{video.title}</h3>
+                    <span className="text-xs text-ink/45 font-mono shrink-0">#{index + 1}</span>
                   </div>
                   
                   {video.description && (
-                    <p className="text-sm text-slate-500 line-clamp-2 mb-3">{video.description}</p>
+                    <p className="text-sm text-ink/60 line-clamp-2 mb-3">{video.description}</p>
                   )}
 
                   {/* Actions */}
-                  <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
+                  <div className="flex items-center gap-2 pt-3 border-t border-ink/10">
                     <Button 
                       variant="ghost" 
                       size="sm" 
@@ -225,7 +220,7 @@ export default function VideosClient({ initialVideos }: { initialVideos: Video[]
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      className="h-8 px-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      className="h-8 px-2 text-terracotta hover:text-terracotta hover:bg-terracotta/10"
                       onClick={() => handleDelete(video.id)}
                       disabled={deletingId === video.id}
                     >

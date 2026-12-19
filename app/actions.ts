@@ -3,9 +3,18 @@
 import { cookies } from 'next/headers';
 import { redirect } from "next/navigation";
 import { adminDb } from "@/lib/supabase-admin";
+import { mergeSiteContent, SITE_CONTENT_ID } from "@/lib/site-content";
+import { getSiteContent, writeSiteContent } from "@/lib/site-data";
 
 const ADMIN_EMAIL = process.env.EMAIL!;
 const ADMIN_PASS = process.env.PASS!;
+
+async function requireAdmin() {
+  const cookieStore = await cookies();
+  if (cookieStore.get("admin_auth")?.value !== "true") {
+    throw new Error("Unauthorized");
+  }
+}
 
 export async function login(formData: FormData) {
   const email = formData.get("email") as string;
@@ -32,6 +41,7 @@ export async function logout() {
 }
 
 export async function saveProduct(formData: FormData) {
+  await requireAdmin();
   const id = formData.get("id") as string | null;
   const imageUrl = formData.get("image") as string;
 
@@ -121,6 +131,7 @@ export async function saveProduct(formData: FormData) {
 }
 
 export async function deleteProduct(formData: FormData) {
+  await requireAdmin();
   const id = formData.get("id") as string;
   
   if (!id) {
@@ -133,68 +144,124 @@ export async function deleteProduct(formData: FormData) {
   return { success: true };
 }
 
+async function updateCategoryImage(id: string, imageUrl: string) {
+  const content = await getSiteContent();
+  if (imageUrl && imageUrl.trim()) {
+    content.categoryImages[id] = imageUrl.trim();
+  } else {
+    delete content.categoryImages[id];
+  }
+  await writeSiteContent(content);
+}
+
 export async function saveCategory(formData: FormData) {
-  const name = formData.get("name") as string;
-  const description = formData.get("description") as string;
-  
+  await requireAdmin();
+  const name = (formData.get("name") as string) || "";
+  const description = (formData.get("description") as string) || "";
+  const imageUrl = (formData.get("image") as string) || "";
+
   if (!name || name.trim() === "") {
     return { error: "missing_name" };
   }
-  
+
   const id = name.toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
-  
+
   const { data: existingCategory } = await adminDb
     .from("categories")
     .select("id")
     .eq("id", id)
     .single();
-  
-  if (existingCategory) {
+
+  if (existingCategory || id === SITE_CONTENT_ID) {
     return { error: "duplicate_id" };
   }
-  
-  await adminDb.from("categories").insert({
+
+  const { error } = await adminDb.from("categories").insert({
     id,
-    name,
-    description,
-    icon: "📁",
+    name: name.trim(),
+    description: description.trim(),
+    icon: "",
   });
-  
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  if (imageUrl.trim()) await updateCategoryImage(id, imageUrl);
+  return { success: true, id };
+}
+
+export async function updateCategoryDetails(formData: FormData) {
+  await requireAdmin();
+  const id = formData.get("id") as string;
+  const name = (formData.get("name") as string) || "";
+  const description = (formData.get("description") as string) || "";
+  const imageUrl = (formData.get("image") as string) || "";
+
+  if (!id) return { error: "missing_id" };
+  if (!name || name.trim() === "") return { error: "missing_name" };
+
+  const { error } = await adminDb
+    .from("categories")
+    .update({ name: name.trim(), description: description.trim() })
+    .eq("id", id);
+
+  if (error) return { error: error.message };
+
+  await updateCategoryImage(id, imageUrl);
   return { success: true };
 }
 
 export async function deleteCategory(formData: FormData) {
+  await requireAdmin();
   const id = formData.get("id") as string;
-  
+
   if (!id) {
     throw new Error("Category ID is required");
   }
-  
+
   await adminDb.from("categories").delete().eq("id", id);
-  
+  await updateCategoryImage(id, "");
+
   return { success: true };
 }
 
 export async function updateCategoryName(formData: FormData) {
+  await requireAdmin();
   const id = formData.get("id") as string;
   const name = formData.get("name") as string;
-  
+
   if (!id) {
-    throw new Error("Category ID is required");
+    return { error: "Category ID is required" };
   }
-  
+
   if (!name || name.trim() === "") {
     return { error: "missing_name" };
   }
-  
+
   await adminDb.from("categories").update({ name: name.trim() }).eq("id", id);
-  
+
   return { success: true };
 }
 
+export async function saveSiteContent(contentJson: string) {
+  await requireAdmin();
+  if (!contentJson) return { error: "missing_content" };
+  try {
+    const parsed = JSON.parse(contentJson);
+    const content = mergeSiteContent(parsed);
+    await writeSiteContent(content);
+    return { success: true };
+  } catch (error: any) {
+    console.error("saveSiteContent error:", error);
+    return { error: error?.message || "Unable to save content" };
+  }
+}
+
 export async function saveFeedback(formData: FormData) {
+  await requireAdmin();
   try {
     const id = formData.get("id") as string | null;
     const customerName = formData.get("customer_name") as string;
@@ -246,6 +313,7 @@ export async function saveFeedback(formData: FormData) {
 }
 
 export async function deleteFeedback(formData: FormData) {
+  await requireAdmin();
   const id = formData.get("id") as string;
 
   if (!id) {
@@ -258,6 +326,7 @@ export async function deleteFeedback(formData: FormData) {
 }
 
 export async function toggleFeatured(formData: FormData) {
+  await requireAdmin();
   const id = formData.get("id") as string;
   const currentFeatured = formData.get("current_featured") === "true";
 
@@ -288,6 +357,7 @@ export async function toggleFeatured(formData: FormData) {
 }
 
 export async function reorderFeatured(formData: FormData) {
+  await requireAdmin();
   const orderJson = formData.get("order") as string;
   if (!orderJson) {
     return { error: "Order payload is required" };

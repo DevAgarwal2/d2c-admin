@@ -1,4 +1,5 @@
 import { adminDb } from "@/lib/supabase-admin";
+import { SITE_CONTENT_ID } from "@/lib/site-content";
 import ProductForm from "./ProductForm";
 
 type Category = {
@@ -19,7 +20,7 @@ async function getProduct(id: string) {
 }
 
 async function getCategories() {
-  const { data, error } = await adminDb.from("categories").select("*");
+  const { data, error } = await adminDb.from("categories").select("*").neq("id", SITE_CONTENT_ID);
   if (error) {
     console.error("Error fetching categories:", error);
   }

@@ -1,13 +1,23 @@
 "use client";
 
+import { useCallback, useMemo, useState } from "react";
+import { IKContext, IKUpload } from "imagekitio-react";
+import {
+  Check,
+  Folder,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import AdminShell from "@/components/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { deleteCategory, updateCategoryName } from "@/app/actions";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft, Plus, Trash2, Folder, Edit2, Save, X } from "lucide-react";
-import { useState } from "react";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,218 +28,433 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { toast } from "sonner";
+import { deleteCategory, saveCategory, updateCategoryDetails } from "@/app/actions";
 
 type Category = {
   id: string;
   name: string;
-  description: string;
-  icon: string;
+  description: string | null;
+  icon: string | null;
 };
 
-export default function CategoriesClient({ initialCategories }: { initialCategories: Category[] }) {
-  const router = useRouter();
-  const [categories, setCategories] = useState(initialCategories);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingName, setEditingName] = useState("");
+const textareaClass =
+  "flex min-h-[72px] w-full rounded-[2px] border border-ink/20 bg-cream-soft px-3 py-2 text-sm text-ink placeholder:text-ink/40 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass/35";
 
-  const handleDeleteCategory = async (id: string) => {
+function imagePreview(value: string) {
+  if (!value) return "";
+  if (value.includes("ik.imagekit.io") && !value.includes("?")) return `${value}?tr=w-500,q-78`;
+  return value;
+}
+
+function CategoryImagePicker({
+  id,
+  value,
+  onChange,
+  aspect = "aspect-[4/3]",
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  aspect?: string;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const inputId = `ik-cat-${id}`;
+  const src = imagePreview(value);
+  const authenticator = useCallback(async () => {
+    const res = await fetch("/api/imagekit/auth");
+    if (!res.ok) throw new Error("Auth failed");
+    return res.json();
+  }, []);
+
+  return (
+    <div className="space-y-2.5">
+      <Label className="text-xs font-semibold uppercase tracking-[0.12em] text-ink/60">Collection photo</Label>
+      <div className={`relative w-full overflow-hidden border border-ink/15 bg-sand/40 ${aspect}`}>
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <div className="flex h-full items-center justify-center text-xs text-ink/45">No image</div>
+        )}
+      </div>
+      <IKUpload
+        fileName={`collection-${id}`}
+        useUniqueFileName
+        isPrivateFile={false}
+        folder="/categories"
+        accept="image/*"
+        className="hidden"
+        id={inputId}
+        onUploadStart={() => setUploading(true)}
+        onError={() => {
+          setUploading(false);
+          toast.error("Upload failed. Try a smaller file or paste a URL.");
+        }}
+        onSuccess={(response: any) => {
+          setUploading(false);
+          if (response?.url) {
+            onChange(response.url);
+            toast.success("Photo uploaded — remember to save.");
+          }
+        }}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => document.getElementById(inputId)?.click()}
+          disabled={uploading}
+        >
+          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+          {uploading ? "Uploading…" : "Upload photo"}
+        </Button>
+      </div>
+      <Input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Or paste an image URL"
+        className="text-xs"
+      />
+    </div>
+  );
+}
+
+export default function CategoriesClient({
+  initialCategories,
+  initialImages,
+  productCounts,
+}: {
+  initialCategories: Category[];
+  initialImages: Record<string, string>;
+  productCounts: Record<string, number>;
+}) {
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [images, setImages] = useState<Record<string, string>>(initialImages);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editImage, setEditImage] = useState("");
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const [showNew, setShowNew] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newImage, setNewImage] = useState("");
+  const [creating, setCreating] = useState(false);
+
+  const authenticator = useCallback(async () => {
+    const res = await fetch("/api/imagekit/auth");
+    if (!res.ok) throw new Error("Auth failed");
+    return res.json();
+  }, []);
+
+  const startEdit = (category: Category) => {
+    setEditingId(category.id);
+    setEditName(category.name);
+    setEditDescription(category.description || "");
+    setEditImage(images[category.id] || "");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+  };
+
+  const saveEdit = async (id: string) => {
+    if (!editName.trim()) {
+      toast.error("Collection name cannot be empty");
+      return;
+    }
+    setSavingId(id);
+    try {
+      const formData = new FormData();
+      formData.append("id", id);
+      formData.append("name", editName.trim());
+      formData.append("description", editDescription.trim());
+      formData.append("image", editImage.trim());
+      const result = await updateCategoryDetails(formData);
+      if (result && (result as any).error) {
+        toast.error((result as any).error);
+        return;
+      }
+      setCategories((prev) =>
+        prev.map((c) =>
+          c.id === id ? { ...c, name: editName.trim(), description: editDescription.trim() } : c
+        )
+      );
+      setImages((prev) => ({ ...prev, [id]: editImage.trim() }));
+      setEditingId(null);
+      toast.success("Collection updated — live on the storefront.");
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to update collection");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const removeCategory = async (id: string) => {
+    setSavingId(id);
     try {
       const formData = new FormData();
       formData.append("id", id);
       const result = await deleteCategory(formData);
-      
       if (result && (result as any).success) {
-        setCategories(categories.filter(c => c.id !== id));
-        toast("Category deleted", {
-          description: "Category has been removed",
-        });
+        setCategories((prev) => prev.filter((c) => c.id !== id));
+        toast.success("Collection deleted");
       }
     } catch (error) {
-      console.error("Delete error:", error);
-      toast("Failed to delete category", {
-        description: "Please try again",
-      });
+      console.error(error);
+      toast.error("Failed to delete collection");
     } finally {
-      setShowDeleteConfirm(null);
+      setSavingId(null);
+      setDeleteId(null);
     }
   };
 
-  const startEditing = (category: Category) => {
-    setEditingId(category.id);
-    setEditingName(category.name);
-  };
-
-  const cancelEditing = () => {
-    setEditingId(null);
-    setEditingName("");
-  };
-
-  const saveEditing = async (id: string) => {
-    if (!editingName.trim()) {
-      toast("Name cannot be empty", {
-        description: "Please enter a category name",
-      });
+  const createCategory = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!newName.trim()) {
+      toast.error("Enter a collection name");
       return;
     }
-
+    setCreating(true);
     try {
       const formData = new FormData();
-      formData.append("id", id);
-      formData.append("name", editingName.trim());
-      const result = await updateCategoryName(formData);
-      
-      if (result && (result as any).success) {
-        setCategories(categories.map(c => 
-          c.id === id ? { ...c, name: editingName.trim() } : c
-        ));
-        setEditingId(null);
-        setEditingName("");
-        toast("Category updated", {
-          description: "Category name has been updated",
-        });
+      formData.append("name", newName.trim());
+      formData.append("description", newDescription.trim());
+      formData.append("image", newImage.trim());
+      const result = await saveCategory(formData);
+      if (result && (result as any).error === "missing_name") {
+        toast.error("Enter a collection name");
+        return;
       }
+      if (result && (result as any).error === "duplicate_id") {
+        toast.error("A collection with a similar name already exists");
+        return;
+      }
+      if (result && (result as any).error) {
+        toast.error((result as any).error);
+        return;
+      }
+      const id = (result as any).id as string;
+      const created: Category = {
+        id,
+        name: newName.trim(),
+        description: newDescription.trim(),
+        icon: "",
+      };
+      setCategories((prev) => [...prev, created]);
+      setImages((prev) => ({ ...prev, [id]: newImage.trim() }));
+      setNewName("");
+      setNewDescription("");
+      setNewImage("");
+      setShowNew(false);
+      toast.success("Collection added — it now appears on the storefront.");
     } catch (error) {
-      console.error("Update error:", error);
-      toast("Failed to update category", {
-        description: "Please try again",
-      });
+      console.error(error);
+      toast.error("Failed to create collection");
+    } finally {
+      setCreating(false);
     }
   };
 
+  const sortedCategories = useMemo(
+    () => [...categories].sort((a, b) => (productCounts[b.id] || 0) - (productCounts[a.id] || 0)),
+    [categories, productCounts]
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b bg-white sticky top-0 z-10">
-        <div className="px-3 sm:px-6 lg:px-8 h-auto py-3 sm:h-16 sm:py-0 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link href="/" className="p-2 -ml-2 hover:bg-slate-100 rounded-full transition-colors">
-              <ChevronLeft className="h-5 w-5 text-slate-600" />
-            </Link>
-            <h1 className="text-base sm:text-lg md:text-xl font-bold tracking-tight">
-              Categories
-            </h1>
-          </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Button variant="outline" size="sm" asChild className="text-sm">
-              <Link href="/">Back to Products</Link>
-            </Button>
-            <Button size="sm" className="gap-1.5 sm:gap-2 text-sm" asChild>
-              <Link href="/categories/new">
-                <Plus className="h-4 w-4" />
-                <span className="hidden sm:inline">Add Category</span>
-                <span className="sm:hidden">Add</span>
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </header>
+    <IKContext
+      publicKey={process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY!}
+      urlEndpoint={process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT!}
+      authenticator={authenticator}
+      transformationPosition="path"
+    >
+      <AdminShell
+        title="Collections"
+        subtitle="Edit collection names, taglines and photos. These cards appear on the homepage, menus and shop filters."
+        actions={
+          <Button size="sm" onClick={() => setShowNew((v) => !v)}>
+            {showNew ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+            {showNew ? "Close" : "Add collection"}
+          </Button>
+        }
+      >
+        {showNew && (
+          <Card className="mb-6">
+            <CardContent className="pt-5">
+              <form onSubmit={createCategory} className="grid gap-5 md:grid-cols-[minmax(0,220px)_1fr]">
+                <CategoryImagePicker id="new" value={newImage} onChange={setNewImage} aspect="aspect-[4/5]" />
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-2xl leading-none">New collection</h2>
+                    <p className="mt-1.5 text-sm text-ink/60">
+                      Give it a short name and a one-line tagline. Products can be assigned to it when editing a product.
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="newName" className="text-sm font-semibold">Collection name</Label>
+                    <Input
+                      id="newName"
+                      value={newName}
+                      onChange={(event) => setNewName(event.target.value)}
+                      placeholder="e.g. Temple Decor"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="newDescription" className="text-sm font-semibold">One-line tagline</Label>
+                    <textarea
+                      id="newDescription"
+                      className={textareaClass}
+                      value={newDescription}
+                      onChange={(event) => setNewDescription(event.target.value)}
+                      placeholder="Shown under the collection card on the homepage"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" onClick={() => setShowNew(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={creating}>
+                      {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                      {creating ? "Creating…" : "Create collection"}
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        )}
 
-      <main className="p-3 sm:p-6 lg:p-8">
-        <div className="mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Manage Categories</h2>
-          <p className="text-slate-500 text-sm">Create and manage product categories for your store.</p>
-        </div>
-
-        {categories.length === 0 ? (
-          <Card className="shadow-sm">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <Folder className="h-12 w-12 text-slate-300 mb-4" />
-              <p className="text-slate-500 text-center">No categories yet.</p>
-              <Button className="mt-4" asChild>
-                <Link href="/categories/new">Create your first category</Link>
+        {sortedCategories.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-14 text-center">
+              <Folder className="mb-3 h-10 w-10 text-ink/25" />
+              <p className="text-ink/60">No collections yet.</p>
+              <Button className="mt-4" onClick={() => setShowNew(true)}>
+                <Plus className="h-4 w-4" /> Add your first collection
               </Button>
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {categories.map((category) => (
-              <Card key={category.id} className="shadow-sm">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-2xl">{category.icon}</span>
-                      <div className="flex-1">
-                        {editingId === category.id ? (
-                          <div className="flex items-center gap-1">
-                            <Input
-                              value={editingName}
-                              onChange={(e) => setEditingName(e.target.value)}
-                              className="h-7 text-sm"
-                              autoFocus
-                            />
-                          </div>
-                        ) : (
-                          <CardTitle className="text-base">{category.name}</CardTitle>
-                        )}
-                        <p className="text-xs text-slate-500 font-mono">{category.id}</p>
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {sortedCategories.map((category) => {
+              const editing = editingId === category.id;
+              const image = editing ? editImage : images[category.id] || "";
+              const count = productCounts[category.id] || 0;
+              return (
+                <Card key={category.id} className="overflow-hidden">
+                  {editing ? (
+                    <CardContent className="space-y-4 pt-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="font-display text-2xl leading-none">Edit collection</h2>
+                        <span className="font-mono text-[0.68rem] text-ink/40">{category.id}</span>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {editingId === category.id ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => saveEditing(category.id)}
-                            className="p-1.5 text-green-600 hover:bg-green-50 rounded-md transition-colors touch-manipulation"
-                          >
-                            <Save className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={cancelEditing}
-                            className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-md transition-colors touch-manipulation"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </>
-                      ) : (
-                        <button
+                      <CategoryImagePicker id={category.id} value={editImage} onChange={setEditImage} aspect="aspect-[4/3]" />
+                      <div className="space-y-2">
+                        <Label htmlFor={`name-${category.id}`} className="text-sm font-semibold">Name</Label>
+                        <Input
+                          id={`name-${category.id}`}
+                          value={editName}
+                          onChange={(event) => setEditName(event.target.value)}
+                          autoFocus
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor={`desc-${category.id}`} className="text-sm font-semibold">Tagline</Label>
+                        <textarea
+                          id={`desc-${category.id}`}
+                          className={textareaClass}
+                          value={editDescription}
+                          onChange={(event) => setEditDescription(event.target.value)}
+                          placeholder="A short line shown under this collection card"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <Button type="button" variant="outline" size="sm" onClick={cancelEdit}>
+                          Cancel
+                        </Button>
+                        <Button
                           type="button"
-                          onClick={() => startEditing(category)}
-                          className="p-1.5 text-slate-500 hover:bg-slate-100 rounded-md transition-colors touch-manipulation"
+                          size="sm"
+                          onClick={() => saveEdit(category.id)}
+                          disabled={savingId === category.id}
                         >
-                          <Edit2 className="h-4 w-4" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setShowDeleteConfirm(category.id)}
-                        className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors touch-manipulation"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-slate-600">{category.description}</p>
-                </CardContent>
-              </Card>
-            ))}
+                          {savingId === category.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                          Save collection
+                        </Button>
+                      </div>
+                    </CardContent>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 border-b border-ink/10">
+                        <div className="relative aspect-[4/3] bg-sand/50">
+                          {image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={imagePreview(image)} alt={category.name} className="h-full w-full object-cover" />
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-xs text-ink/40">No photo</div>
+                          )}
+                        </div>
+                        <div className="flex flex-col justify-between p-4">
+                          <div>
+                            <p className="text-[0.6rem] font-bold uppercase tracking-[0.16em] text-brass-deep">
+                              {count} {count === 1 ? "piece" : "pieces"}
+                            </p>
+                            <h2 className="mt-1.5 font-display text-[1.65rem] leading-[0.98]">{category.name}</h2>
+                            <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-ink/60">
+                              {category.description || "No tagline yet."}
+                            </p>
+                          </div>
+                          <p className="mt-2 truncate font-mono text-[0.65rem] text-ink/35">{category.id}</p>
+                        </div>
+                      </div>
+                      <CardContent className="flex items-center justify-between gap-2 py-4">
+                        <Button variant="outline" size="sm" onClick={() => startEdit(category)}>
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setDeleteId(category.id)}
+                          className="text-ink/45 hover:bg-terracotta/10 hover:text-terracotta"
+                          aria-label={`Delete ${category.name}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </CardContent>
+                    </>
+                  )}
+                </Card>
+              );
+            })}
           </div>
         )}
 
-        <AlertDialog open={showDeleteConfirm !== null} onOpenChange={() => setShowDeleteConfirm(null)}>
+        <AlertDialog open={deleteId !== null} onOpenChange={(open) => !open && setDeleteId(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete Category</AlertDialogTitle>
+              <AlertDialogTitle className="font-display text-2xl">Delete this collection?</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to delete this category? Products in this category will need to be reassigned.
+                Products in this collection will need to be reassigned. This cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setShowDeleteConfirm(null)}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel onClick={() => setDeleteId(null)}>Cancel</AlertDialogCancel>
               <AlertDialogAction
-                onClick={() => showDeleteConfirm && handleDeleteCategory(showDeleteConfirm)}
-                className="bg-red-600 hover:bg-red-700 text-white"
+                onClick={() => deleteId && removeCategory(deleteId)}
+                className="bg-terracotta text-cream hover:bg-terracotta-deep"
               >
-                Delete
+                Delete collection
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </main>
-    </div>
+      </AdminShell>
+    </IKContext>
   );
 }

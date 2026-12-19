@@ -1,4 +1,5 @@
 import ImageKit from "imagekit";
+import { cookies } from "next/headers";
 
 const imagekit = new ImageKit({
   publicKey: process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY!,
@@ -9,6 +10,10 @@ const imagekit = new ImageKit({
 });
 
 export async function GET() {
+  const cookieStore = await cookies();
+  if (cookieStore.get("admin_auth")?.value !== "true") {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const authenticationParameters = imagekit.getAuthenticationParameters();
     return Response.json(authenticationParameters);

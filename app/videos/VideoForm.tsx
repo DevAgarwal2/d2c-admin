@@ -10,6 +10,7 @@ import { ArrowLeft, Loader2, Youtube, Instagram, ImageIcon, Upload, X } from "lu
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { IKContext, IKUpload } from "imagekitio-react";
+import AdminShell from "@/components/AdminShell";
 
 type VideoSource = "youtube" | "instagram" | "imagekit";
 
@@ -160,9 +161,9 @@ export default function VideoForm({ video }: { video?: Video | null }) {
   };
 
   const sourceOptions = [
-    { value: "youtube" as VideoSource, label: "YouTube", icon: Youtube, color: "text-red-600" },
+    { value: "youtube" as VideoSource, label: "YouTube", icon: Youtube, color: "text-terracotta" },
     { value: "instagram" as VideoSource, label: "Instagram", icon: Instagram, color: "text-pink-600" },
-    { value: "imagekit" as VideoSource, label: "Upload Video", icon: ImageIcon, color: "text-blue-600" },
+    { value: "imagekit" as VideoSource, label: "Upload Video", icon: ImageIcon, color: "text-forest" },
   ];
 
   return (
@@ -172,31 +173,19 @@ export default function VideoForm({ video }: { video?: Video | null }) {
       authenticator={authenticator}
       transformationPosition="path"
     >
-      <div className="min-h-screen bg-slate-50">
-        <header className="border-b bg-white sticky top-0 z-10">
-          <div className="px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center gap-3 sm:gap-4">
-            <Link 
-              href="/videos" 
-              className="p-2 -ml-2 hover:bg-slate-100 rounded-full transition-colors active:bg-slate-200 min-h-[44px] min-w-[44px] flex items-center justify-center"
-              aria-label="Go back"
-            >
-              <ArrowLeft className="h-5 w-5 text-slate-600" />
-            </Link>
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight whitespace-nowrap">StoreAdmin</h1>
-            <span className="text-slate-400 hidden sm:inline">/</span>
-            <span className="text-slate-600 text-sm hidden sm:inline">
-              {isEditing ? "Edit Story" : "New Story"}
-            </span>
-          </div>
-        </header>
-
-        <main className="p-3 sm:p-6 lg:p-8 max-w-3xl mx-auto">
-          <form onSubmit={handleSubmit} className="bg-white rounded-lg border border-slate-200 shadow-sm">
-            <div className="p-6 border-b border-slate-100">
-              <h2 className="text-lg font-semibold text-slate-900">
+      <AdminShell
+        title={isEditing ? "Edit video" : "Add video"}
+        subtitle="Reels and short films shown on the homepage and Reels page."
+        backHref="/videos"
+        backLabel="Reels & videos"
+      >
+        <div className="max-w-3xl">
+          <form onSubmit={handleSubmit} className="bg-cream-soft rounded-[2px] border border-ink/15 ">
+            <div className="p-6 border-b border-ink/10">
+              <h2 className="text-lg font-semibold text-ink">
                 {isEditing ? "Edit Artisan Story" : "Add New Artisan Story"}
               </h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-ink/60">
                 {isEditing ? "Update your story details" : "Add a new artisan story to showcase your craftsmanship"}
               </p>
             </div>
@@ -205,7 +194,7 @@ export default function VideoForm({ video }: { video?: Video | null }) {
               {/* Title */}
               <div className="space-y-2">
                 <Label htmlFor="title" className="text-sm font-medium">
-                  Title <span className="text-red-500">*</span>
+                  Title <span className="text-terracotta">*</span>
                 </Label>
                 <Input
                   id="title"
@@ -228,7 +217,7 @@ export default function VideoForm({ video }: { video?: Video | null }) {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Brief description of the video content..."
                   rows={3}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-transparent resize-none"
+                  className="w-full px-3 py-2 border border-ink/15 rounded-[2px] text-sm focus:outline-none focus:ring-2 focus:ring-brass/50 focus:border-transparent resize-none"
                 />
               </div>
 
@@ -243,14 +232,14 @@ export default function VideoForm({ video }: { video?: Video | null }) {
                         key={option.value}
                         type="button"
                         onClick={() => handleSourceChange(option.value)}
-                        className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
+                        className={`flex flex-col items-center gap-2 p-4 rounded-[2px] border-2 transition-all ${
                           source === option.value
-                            ? "border-slate-900 bg-slate-50"
-                            : "border-slate-200 hover:border-slate-300"
+                            ? "border-slate-900 bg-cream"
+                            : "border-ink/15 hover:border-ink/25"
                         }`}
                       >
                         <Icon className={`h-6 w-6 ${option.color}`} />
-                        <span className="text-xs font-medium text-slate-700">{option.label}</span>
+                        <span className="text-xs font-medium text-ink/80">{option.label}</span>
                       </button>
                     );
                   })}
@@ -261,7 +250,7 @@ export default function VideoForm({ video }: { video?: Video | null }) {
               {source === "imagekit" ? (
                 <div className="space-y-3">
                   <Label className="text-sm font-medium">
-                    Upload Video <span className="text-red-500">*</span>
+                    Upload Video <span className="text-terracotta">*</span>
                   </Label>
                   
                   {!videoUrl ? (
@@ -280,36 +269,36 @@ export default function VideoForm({ video }: { video?: Video | null }) {
                       />
                       <label
                         htmlFor="ik-upload-video"
-                        className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-slate-400 hover:bg-slate-50 transition-colors"
+                        className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-ink/25 rounded-[2px] cursor-pointer hover:border-ink/40 hover:bg-cream transition-colors"
                       >
                         {isUploadingVideo ? (
                           <>
-                            <Loader2 className="h-8 w-8 text-slate-400 animate-spin" />
-                            <p className="text-sm font-medium text-slate-700">Uploading video...</p>
+                            <Loader2 className="h-8 w-8 text-ink/45 animate-spin" />
+                            <p className="text-sm font-medium text-ink/80">Uploading video...</p>
                           </>
                         ) : (
                           <>
-                            <Upload className="h-8 w-8 text-slate-400" />
+                            <Upload className="h-8 w-8 text-ink/45" />
                             <div className="text-center">
-                              <p className="text-sm font-medium text-slate-700">Click to upload video</p>
-                              <p className="text-xs text-slate-500">MP4, WebM, MOV</p>
+                              <p className="text-sm font-medium text-ink/80">Click to upload video</p>
+                              <p className="text-xs text-ink/60">MP4, WebM, MOV</p>
                             </div>
                           </>
                         )}
                       </label>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <div className="flex items-center gap-3 p-4 bg-forest/10 border border-green-200 rounded-[2px]">
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-green-900 truncate">Video uploaded successfully</p>
-                        <p className="text-xs text-green-700 break-all">{videoUrl}</p>
+                        <p className="text-sm font-medium text-forest truncate">Video uploaded successfully</p>
+                        <p className="text-xs text-forest break-all">{videoUrl}</p>
                       </div>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={() => setVideoUrl("")}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50 shrink-0"
+                        className="text-terracotta hover:text-terracotta hover:bg-terracotta/10 shrink-0"
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -319,7 +308,7 @@ export default function VideoForm({ video }: { video?: Video | null }) {
               ) : (
                 <div className="space-y-2">
                   <Label htmlFor="videoUrl" className="text-sm font-medium">
-                    Story Video URL <span className="text-red-500">*</span>
+                    Story Video URL <span className="text-terracotta">*</span>
                   </Label>
                   <Input
                     id="videoUrl"
@@ -333,7 +322,7 @@ export default function VideoForm({ video }: { video?: Video | null }) {
                     className="h-10"
                     required
                   />
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink/60">
                     {source === "youtube" && "Paste any YouTube video link. Thumbnail auto-generated."}
                     {source === "instagram" && "Paste Instagram post or reel link."}
                   </p>
@@ -344,11 +333,11 @@ export default function VideoForm({ video }: { video?: Video | null }) {
               <div className="space-y-3">
                 <Label className="text-sm font-medium">
                   Thumbnail Image
-                  {source === "youtube" && <span className="text-slate-400 font-normal"> (Optional - auto-generated from YouTube)</span>}
+                  {source === "youtube" && <span className="text-ink/45 font-normal"> (Optional - auto-generated from YouTube)</span>}
                 </Label>
                 
                 {thumbnailUrl ? (
-                  <div className="relative w-full aspect-video rounded-lg overflow-hidden bg-slate-100">
+                  <div className="relative w-full aspect-video rounded-[2px] overflow-hidden bg-sand/50">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img 
                       src={thumbnailUrl} 
@@ -358,7 +347,7 @@ export default function VideoForm({ video }: { video?: Video | null }) {
                     <button
                       type="button"
                       onClick={() => setThumbnailUrl("")}
-                      className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                      className="absolute top-2 right-2 p-2 bg-terracotta/100 text-cream rounded-full hover:bg-terracotta-deep transition-colors"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -379,19 +368,19 @@ export default function VideoForm({ video }: { video?: Video | null }) {
                     />
                     <label
                       htmlFor="ik-upload-thumbnail"
-                      className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:border-slate-400 hover:bg-slate-50 transition-colors"
+                      className="flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed border-ink/25 rounded-[2px] cursor-pointer hover:border-ink/40 hover:bg-cream transition-colors"
                     >
                       {isUploadingThumbnail ? (
                         <>
-                          <Loader2 className="h-8 w-8 text-slate-400 animate-spin" />
-                          <p className="text-sm font-medium text-slate-700">Uploading thumbnail...</p>
+                          <Loader2 className="h-8 w-8 text-ink/45 animate-spin" />
+                          <p className="text-sm font-medium text-ink/80">Uploading thumbnail...</p>
                         </>
                       ) : (
                         <>
-                          <Upload className="h-8 w-8 text-slate-400" />
+                          <Upload className="h-8 w-8 text-ink/45" />
                           <div className="text-center">
-                            <p className="text-sm font-medium text-slate-700">Click to upload thumbnail</p>
-                            <p className="text-xs text-slate-500">JPG, PNG, WebP</p>
+                            <p className="text-sm font-medium text-ink/80">Click to upload thumbnail</p>
+                            <p className="text-xs text-ink/60">JPG, PNG, WebP</p>
                           </div>
                         </>
                       )}
@@ -413,7 +402,7 @@ export default function VideoForm({ video }: { video?: Video | null }) {
                   className="h-10 w-32"
                   min={0}
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink/60">
                   Lower numbers appear first. Videos are sorted by this order.
                 </p>
               </div>
@@ -431,7 +420,7 @@ export default function VideoForm({ video }: { video?: Video | null }) {
               </div>
             </div>
 
-            <div className="p-6 border-t border-slate-100 flex items-center justify-between">
+            <div className="p-6 border-t border-ink/10 flex items-center justify-between">
               <Button 
                 type="button" 
                 variant="outline" 
@@ -455,8 +444,8 @@ export default function VideoForm({ video }: { video?: Video | null }) {
               </Button>
             </div>
           </form>
-        </main>
-      </div>
+        </div>
+      </AdminShell>
     </IKContext>
   );
 }

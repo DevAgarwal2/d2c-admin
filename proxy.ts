@@ -13,12 +13,14 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Protect all other routes
+  // Protect all admin routes
   if (
     pathname.startsWith('/products') ||
     pathname.startsWith('/categories') ||
     pathname.startsWith('/feedback') ||
     pathname.startsWith('/curated-favorites') ||
+    pathname.startsWith('/videos') ||
+    pathname.startsWith('/site-content') ||
     pathname === '/'
   ) {
     if (authCookie?.value !== 'true') {
@@ -30,5 +32,14 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/products/:path*', '/categories/:path*', '/feedback/:path*', '/curated-favorites/:path*', '/login'],
+  matcher: [
+    '/',
+    '/products/:path*',
+    '/categories/:path*',
+    '/feedback/:path*',
+    '/curated-favorites/:path*',
+    '/videos/:path*',
+    '/site-content/:path*',
+    '/login',
+  ],
 };

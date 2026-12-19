@@ -1,34 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: 'swap',
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  title: "StoreAdmin | Product Management",
-  description: "Admin dashboard for managing products and customer feedback",
+  title: "Shreeyam Admin | Store & Website Manager",
+  description: "Manage products, collections, storefront content, reels and customer reviews for Shreeyam Handicrafts.",
   icons: {
-    icon: '/favicon.ico',
+    icon: "/mandala-seal.webp",
   },
 };
 
 export const viewport: Viewport = {
-  width: 'device-width',
+  width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  viewportFit: 'cover',
+  viewportFit: "cover",
+  themeColor: "#F6EFE1",
 };
 
 export default function RootLayout({
@@ -37,21 +23,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <Toaster 
+    <html lang="en-IN">
+      <body className="font-sans antialiased">
+        <Toaster
           position="top-center"
           richColors
           toastOptions={{
-            duration: 2000,
+            duration: 2400,
             style: {
-              background: 'white',
-              color: '#1e293b',
-              border: '1px solid #e2e8f0',
-            }
-          }} 
+              background: "#fcf8f1",
+              color: "#241b17",
+              border: "1px solid rgba(36,27,23,0.16)",
+              borderRadius: "2px",
+              fontFamily: "'Hanken Grotesk', sans-serif",
+            },
+          }}
         />
         {children}
       </body>
